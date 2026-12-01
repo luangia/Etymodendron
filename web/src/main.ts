@@ -9,12 +9,14 @@ import {
 import { featuredRoot, surpriseRoot } from "./featured";
 import { attachSearch, WordSearch } from "./search";
 import { BottomSheet } from "./sheet";
+import { CascadeTree } from "./cascade";
 import { RadialTree } from "./tree";
 import type { Branch, IndexHit, RootDoc, RootMeta, SearchIndex, UnrootedInfo } from "./types";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const els = {
   svg: document.getElementById("tree") as unknown as SVGSVGElement,
+  cascadeSvg: document.getElementById("cascade") as unknown as SVGSVGElement,
   tooltip: $("tooltip"),
   status: $("status"),
   crumbs: $("crumbs"),
@@ -85,15 +87,43 @@ interface State {
 let S: State;
 let loadToken = 0;
 
-const tree = new RadialTree(els.svg, els.tooltip, {
+const onCenter = () => {
+  if (!S.selected && !S.note) return;
+  S.note = null;
+  selectWord(null);
+};
+const radial = new RadialTree(els.svg, els.tooltip, {
   onWord: (v) => selectWord(v),
   onRecenter: (v) => recenter(v),
-  onCenter: () => {
-    if (!S.selected && !S.note) return;
-    S.note = null;
-    selectWord(null);
-  },
+  onCenter,
 });
+const cascade = new CascadeTree(els.cascadeSvg, els.tooltip, { onWord: (v) => selectWord(v), onCenter });
+/** whichever layout is showing; both take the same calls */
+let tree: RadialTree | CascadeTree = radial;
+
+// ------------------------------------------------------------------ radial or cascade
+
+const LAYOUT_KEY = "etymodendron-layout";
+
+function setLayout(kind: "radial" | "cascade", redraw = true) {
+  tree = kind === "cascade" ? cascade : radial;
+  els.svg.style.display = kind === "cascade" ? "none" : "";
+  els.cascadeSvg.style.display = kind === "cascade" ? "" : "none";
+  $("layout-radial").setAttribute("aria-pressed", String(kind === "radial"));
+  $("layout-cascade").setAttribute("aria-pressed", String(kind === "cascade"));
+  els.tooltip.hidden = true;
+  try {
+    localStorage.setItem(LAYOUT_KEY, kind);
+  } catch { /* private mode: the choice just isn't remembered */ }
+  if (!redraw || !S?.view) return;
+  syncInsets();
+  tree.render(S.view);
+  tree.focusBranch(S.pinnedBranch);
+  if (S.selected) {
+    tree.select(S.selected);
+    tree.focus(S.selected);
+  }
+}
 
 /** While the panel shows a word with no tree to go with it, a placeholder replaces the tree. */
 function paintStage() {
@@ -400,10 +430,12 @@ function expandSheet(open: boolean) {
 function syncInsets() {
   // the breadcrumbs and legend float over the top of the stage, and on phones the details
   // sheet covers the bottom: fit the tree into the space between
-  const stage = els.svg.getBoundingClientRect();
+  const stage = els.svg.closest(".stage")!.getBoundingClientRect(); // the active layout's svg may be hidden
   const controls = document.querySelector(".controls")!.getBoundingClientRect();
   const top = Math.max(0, controls.bottom - stage.top + 4);
-  tree.setInsets(top, 0, mobile.matches ? Math.max(0, stage.bottom - els.panel.getBoundingClientRect().top) : 0);
+  const bottom = mobile.matches ? Math.max(0, stage.bottom - els.panel.getBoundingClientRect().top) : 0;
+  radial.setInsets(top, 0, bottom);
+  cascade.setInsets(top, 0, bottom);
 }
 
 function setupLayout() {
@@ -416,6 +448,8 @@ function setupLayout() {
   $("zoom-in").addEventListener("click", () => tree.zoomBy(1.6));
   $("zoom-out").addEventListener("click", () => tree.zoomBy(1 / 1.6));
   $("zoom-fit").addEventListener("click", () => tree.fit());
+  $("layout-radial").addEventListener("click", () => tree !== radial && setLayout("radial"));
+  $("layout-cascade").addEventListener("click", () => tree !== cascade && setLayout("cascade"));
   $("se-back").addEventListener("click", () => {
     S.note = null;
     selectWord(null);
@@ -500,6 +534,11 @@ async function main() {
     const best = s.hits[0];
     void openRoot(index.roots[best[0]].slug, s.word, best[1]);
   }, (query) => showNote({ kind: "miss", query }));
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem(LAYOUT_KEY);
+  } catch { /* storage blocked: radial */ }
+  setLayout(saved === "cascade" ? "cascade" : "radial", false);
   els.search.disabled = false;
   els.search.placeholder = "Search an English word…";
 

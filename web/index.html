@@ -155,6 +155,10 @@
       <section class="stage" aria-label="Etymology tree">
         <nav class="crumbs" id="crumbs" aria-label="Path from the root"></nav>
         <div class="controls">
+          <div class="layout-switch" role="group" aria-label="Tree layout">
+            <button type="button" id="layout-radial" aria-pressed="true" title="Words around a circle">Radial</button>
+            <button type="button" id="layout-cascade" aria-pressed="false" title="Top to bottom, with folding">Cascade</button>
+          </div>
           <div
             class="legend"
             id="legend"
@@ -170,6 +174,7 @@
           >
         </div>
         <svg id="tree" role="img" aria-label="Radial etymology tree"></svg>
+        <svg id="cascade" class="cascade" aria-label="Cascading etymology tree" style="display: none"></svg>
         <!-- shown instead of the tree while the panel has no tree to go with (root picker, word with no root) -->
         <div class="stage-empty" id="stage-empty" hidden>
           <svg

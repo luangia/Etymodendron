@@ -170,8 +170,8 @@ a { color: var(--accent); }
 /* ------------------------------------------------------------ layout */
 .layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 380px; }
 .stage { position: relative; min-width: 0; min-height: 0; background: var(--surface); overflow: hidden; }
-#tree { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; user-select: none; }
-#tree:active { cursor: grabbing; }
+#tree, #cascade { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; user-select: none; }
+#tree:active, #cascade:active { cursor: grabbing; }
 
 .crumbs {
   position: absolute;
@@ -237,8 +237,18 @@ a { color: var(--accent); }
 
 .zoom-btns { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 5; }
 
+/* radial or cascade: a two-button switch at the start of the controls row */
+.layout-switch { display: inline-flex; padding: 2px; gap: 2px; border: 1px solid var(--hairline); border-radius: 999px; background: var(--surface); }
+.layout-switch button {
+  font: inherit; font-size: 13px; padding: 2px 11px; border: 0; border-radius: 999px; cursor: pointer;
+  background: none; color: var(--ink-2);
+}
+.layout-switch button:hover { color: var(--ink); }
+.layout-switch button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.layout-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
 /* no tree to show (root picker, word with no root): a placeholder replaces the tree and its controls */
-.stage.blank #tree, .stage.blank .crumbs, .stage.blank .controls, .stage.blank .zoom-btns { visibility: hidden; }
+.stage.blank #tree, .stage.blank #cascade, .stage.blank .crumbs, .stage.blank .controls, .stage.blank .zoom-btns { visibility: hidden; }
 .stage-empty {
   position: absolute; inset: 0; z-index: 4;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -386,6 +396,47 @@ a { color: var(--accent); }
 #tree[data-branch="greek"] .node:not(.b-greek):not(.b-pie),
 #tree[data-branch="other"] .node:not(.b-other):not(.b-pie),
 #tree[data-branch="unknown"] .node:not(.b-unknown):not(.b-pie) { opacity: 0.15; }
+
+/* ------------------------------------------------------------ cascading tree */
+.clink { fill: none; stroke: var(--bc); stroke-width: 1.4; opacity: 0.7; transition: opacity 0.2s; }
+.clink.b-pie { opacity: 0.5; }
+.clink.b-unknown { opacity: 0.3; }
+.clink.uncertain { stroke-dasharray: 5 4; }
+.cnode, .cword, .cmore { transition: opacity 0.2s; }
+.cnode rect { fill: var(--surface); stroke: var(--bc); stroke-width: 1.2; }
+.cnode.center rect { fill: var(--ink); stroke: var(--ink); }
+.cnode.center .term { fill: var(--surface); }
+.cnode.center .lang { fill: var(--surface); opacity: 0.75; }
+.cnode.open, .cnode.closed { cursor: pointer; }
+.cnode.closed rect { fill: color-mix(in srgb, var(--bc) 10%, var(--surface)); }
+.cnode:hover rect, .cnode:focus-visible rect { stroke-width: 2.2; }
+.cnode:focus, .cword:focus, .cmore:focus { outline: none; }
+.cnode .term { font-size: 13px; font-weight: 600; fill: var(--ink); }
+.cnode .lang { font-size: 11.5px; fill: var(--muted); }
+.cnode .chev { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.cword { cursor: pointer; }
+.cword .hit { fill: transparent; }
+.cword .dot { fill: var(--bc); }
+.cword text { font-size: 13px; fill: var(--ink); }
+.cword:hover text, .cword:focus-visible text { font-weight: 600; text-decoration: underline; }
+.cword:focus-visible .hit { stroke: var(--accent); stroke-width: 1.5; rx: 4px; }
+.cmore { cursor: pointer; }
+.cmore rect { fill: var(--surface); stroke: var(--bc); stroke-width: 1; }
+.cmore text { font-size: 11.5px; fill: var(--ink-2); }
+.cmore:hover rect, .cmore:focus-visible rect { fill: color-mix(in srgb, var(--bc) 12%, var(--surface)); }
+
+#cascade.has-focus .clink { opacity: 0.12; }
+#cascade.has-focus .clink.on { opacity: 1; stroke-width: 2.4; }
+#cascade.has-focus .cnode, #cascade.has-focus .cword, #cascade.has-focus .cmore { opacity: 0.35; }
+#cascade.has-focus .cnode.on, #cascade.has-focus .cword.on { opacity: 1; }
+#cascade .cword.target text { font-weight: 650; }
+#cascade .cword.target .dot { r: 5px; }
+
+#cascade[data-branch="germanic"] :is(.clink, .cnode, .cword, .cmore):not(.b-germanic):not(.b-pie),
+#cascade[data-branch="romance"] :is(.clink, .cnode, .cword, .cmore):not(.b-romance):not(.b-pie),
+#cascade[data-branch="greek"] :is(.clink, .cnode, .cword, .cmore):not(.b-greek):not(.b-pie),
+#cascade[data-branch="other"] :is(.clink, .cnode, .cword, .cmore):not(.b-other):not(.b-pie),
+#cascade[data-branch="unknown"] :is(.clink, .cnode, .cword, .cmore):not(.b-unknown):not(.b-pie) { opacity: 0.12; }
 
 /* ------------------------------------------------------------ panel */
 .panel {
