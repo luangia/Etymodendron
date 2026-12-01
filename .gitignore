@@ -7,3 +7,6 @@ warehouse/target/
 warehouse/logs/
 warehouse/dbt_packages/
 warehouse/.user.yml
+.claude
+docs/PORTFOLIO.md
+docs/INTERVIEW.md
