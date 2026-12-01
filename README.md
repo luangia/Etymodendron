@@ -180,6 +180,26 @@ dbt, with Application Default Credentials. Full walkthrough: [`docs/SETUP.md`](d
   Pages' limits (20,000 files, 25 MB per file), and uploads. `web/public/_headers` makes hashed
   bundles immutable and lets data files refresh within an hour.
 
+## Analytics
+
+Privacy-friendly, no cookies:
+
+- **Visits:** Cloudflare Web Analytics. Turn it on once in the Cloudflare dashboard: Workers &
+  Pages → `etymodendron` → Metrics → Web Analytics → Enable. Cloudflare adds its script to the
+  site on the next deploy.
+- **Searches:** `web/functions/api/search.ts`, a Pages Function, counts each search in a D1
+  database: one row per day, word and kind of result (`root`, `choose`, `unrooted`, `miss`) with a
+  running count. No IP, user agent or identifier is stored, and a search with no match is counted
+  without its text. The table is created on first use. Set it up once:
+  1. Storage & databases → D1 → Create database, named `etymodendron`.
+  2. Workers & Pages → `etymodendron` → Settings → Bindings → Add → D1 database: variable name
+     `DB`, database `etymodendron`. Then redeploy.
+
+  Until the binding exists the function accepts requests and keeps nothing.
+- **Reading the counts:** `cd web && npm run searches -- 7` prints the last 7 days by kind and
+  the top words, using your `wrangler` login. Rows are kept until you delete them, for example
+  `npx wrangler d1 execute etymodendron --remote --command "DELETE FROM searches WHERE day < date('now', '-180 days')"`.
+
 ## Project status
 
 - **Live:** the pipeline, the site and its deploys. The site currently shows the dump of

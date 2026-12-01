@@ -10,3 +10,4 @@ warehouse/.user.yml
 .claude
 docs/PORTFOLIO.md
 docs/INTERVIEW.md
+web/.wrangler/

@@ -7,6 +7,7 @@ import {
   renderChooserPanel, renderMissPanel, renderRootPanel, renderUnrootedPanel, renderWordPanel, type PanelContext,
 } from "./panel";
 import { featuredRoot, surpriseRoot } from "./featured";
+import { logSearch } from "./analytics";
 import { attachSearch, WordSearch } from "./search";
 import { BottomSheet } from "./sheet";
 import { CascadeTree } from "./cascade";
@@ -529,11 +530,21 @@ async function main() {
   const search = new WordSearch(index);
   attachSearch(els.search, els.list, search, (h: IndexHit) => index.roots[h[0]].term, (s) => {
     foldKey();
-    if (s.unrooted) return showNote({ kind: "unrooted", word: s.word, info: s.unrooted });
-    if (new Set(s.hits.map((x) => x[0])).size > 1) return showNote({ kind: "choose", word: s.word, hits: s.hits });
+    if (s.unrooted) {
+      logSearch("unrooted", s.word);
+      return showNote({ kind: "unrooted", word: s.word, info: s.unrooted });
+    }
+    if (new Set(s.hits.map((x) => x[0])).size > 1) {
+      logSearch("choose", s.word);
+      return showNote({ kind: "choose", word: s.word, hits: s.hits });
+    }
+    logSearch("root", s.word);
     const best = s.hits[0];
     void openRoot(index.roots[best[0]].slug, s.word, best[1]);
-  }, (query) => showNote({ kind: "miss", query }));
+  }, (query) => {
+    logSearch("miss"); // counted, but what was typed is not sent
+    showNote({ kind: "miss", query });
+  });
   let saved: string | null = null;
   try {
     saved = localStorage.getItem(LAYOUT_KEY);
