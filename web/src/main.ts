@@ -468,9 +468,15 @@ function setupLayout() {
     foldKey();
     void openRoot(m.slug);
   });
-  $("guide-close").addEventListener("click", () => {
-    closeKey();
-    els.keyPill.focus();
+  for (const id of ["guide-close", "guide-done"]) {
+    $(id).addEventListener("click", () => {
+      closeKey();
+      els.keyPill.focus();
+    });
+  }
+  // a tap or click anywhere outside the open guide closes it
+  document.addEventListener("pointerdown", (ev) => {
+    if (!els.keyCard.hidden && !(ev.target as Element).closest("#guide")) closeKey();
   });
   els.keyPill.addEventListener("click", () => {
     keyAutoOpened = false;
