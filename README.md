@@ -2,8 +2,7 @@
 
 **See where English words come from, as a tree.** Etymodendron traces English words back to their
 Proto-Indo-European (PIE) roots using the full English Wiktionary, and draws each root as an
-interactive radial tree. *Father*, *paternal* and *patriot* turn out to be one family that reached
-English by three routes: Germanic, Latin and Greek.
+interactive radial tree.
 
 **Live site:** [etymodendron.pages.dev](https://etymodendron.pages.dev)
 
